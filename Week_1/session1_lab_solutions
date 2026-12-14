@@ -1,0 +1,351 @@
+# Exercise 1 — OOP & Refactoring
+
+## 1. Objective
+
+Refactor the original salary calculation code from parallel lists into a clean Object-Oriented Programming (OOP) design using abstraction, inheritance, and polymorphism.
+
+## 2. Weak Prompt
+
+> حلّ هالكود لـ OOP.
+
+### Expected limitation of the weak prompt
+
+The request is too general. It does not specify the required OOP concepts, how salary calculations should work, whether existing results must be preserved, or how the solution should be structured.
+
+## 3. Improved Prompt — T-C-R-E-I
+
+**T — Task**
+
+Act as a senior Python software engineer. Refactor the provided employee salary calculation code into a clean, maintainable Object-Oriented Programming design.
+
+**C — Context**
+
+- Use Python.
+- Follow clean-code principles.
+- Replace parallel lists with employee objects.
+- Preserve the original salary calculation rules and output.
+- Avoid unnecessary dependencies.
+
+**R — References**
+
+Use:
+- An abstract base class named `Employee`.
+- The `ABC` module and `@abstractmethod`.
+- A `calculate_salary()` method.
+- Two subclasses: `FullTimeEmployee` and `PartTimeEmployee`.
+- Polymorphism to calculate salaries without checking employee types in the main calculation function.
+
+Salary rules:
+- Full-time: `hours * 25 + 500`
+- Part-time: `hours * 20`
+
+**E — Evaluate**
+
+Verify that:
+- The output matches the original program.
+- Both employee types calculate salaries correctly.
+- The abstract class cannot be instantiated directly.
+- The implementation is readable and maintainable.
+
+**I — Iterate**
+
+If the implementation uses conditional statements to determine employee types, improve it by moving salary calculation into each subclass. Ensure a new employee type can be added without modifying the main salary calculation function.
+
+**Required output:**
+1. Complete Python code.
+2. Short explanation of the class structure and polymorphism.
+3. Example output.
+4. Explanation of how the design supports future employee types.
+
+## 4. Improved Response — Refactored Code
+
+```python
+from abc import ABC, abstractmethod
+
+
+class Employee(ABC):
+    def __init__(self, name, hours):
+        self.name = name
+        self.hours = hours
+
+    @abstractmethod
+    def calculate_salary(self):
+        pass
+
+
+class FullTimeEmployee(Employee):
+    def calculate_salary(self):
+        return self.hours * 25 + 500
+
+
+class PartTimeEmployee(Employee):
+    def calculate_salary(self):
+        return self.hours * 20
+
+
+def calc_salaries(employees):
+    for employee in employees:
+        print(
+            employee.name,
+            employee.calculate_salary()
+        )
+
+
+employees = [
+    FullTimeEmployee("Ahmad", 160),
+    PartTimeEmployee("Sarah", 80),
+    FullTimeEmployee("Omar", 150)
+]
+
+calc_salaries(employees)
+```
+
+### Expected Output
+
+```text
+Ahmad 4500
+Sarah 1600
+Omar 4250
+```
+
+## 5. Explanation
+
+- **Abstraction:** `Employee` defines a common structure and requires subclasses to implement `calculate_salary()`.
+- **Inheritance:** `FullTimeEmployee` and `PartTimeEmployee` inherit common employee attributes.
+- **Polymorphism:** The main function calls `calculate_salary()` without knowing the specific employee type.
+- **Maintainability:** A new employee type can be introduced by creating another subclass, without changing `calc_salaries()`.
+
+## 6. Comparison
+
+| Aspect | Weak Prompt | Improved Prompt |
+|---|---|---|
+| Requirements | General refactoring | Specific OOP requirements |
+| Architecture | Unspecified | Abstract base class and subclasses |
+| Polymorphism | Not required | Explicitly required |
+| Salary rules | Could be misunderstood | Clearly defined |
+| Output | Unspecified | Preserve original results |
+| Extensibility | Not addressed | Add employee types without changing the main function |
+
+## 7. Evaluate → Iterate
+
+The improved prompt produces a more structured solution because it explicitly defines the architecture, salary rules, constraints, and expected output.
+
+The iteration step is important because it prevents the model from simply moving the original `if/else` statements into a different function. Instead, each employee class is responsible for its own salary calculation.
+
+**Conclusion:** The improved prompt transforms a vague refactoring request into a clear engineering task with verifiable requirements.
+
+# Exercise 4 — Algorithm Efficiency
+
+## 1. Objective
+
+Optimize the Two Sum algorithm from O(N²) to O(N) using a Python dictionary (Hash Map), while handling important edge cases.
+
+## 2. Weak Prompt
+
+> سَرّع هالكود.
+
+### Expected limitation of the weak prompt
+
+The request does not specify the target time complexity, preferred data structure, edge cases, or expected output. The model might suggest minor improvements without changing the algorithm's complexity.
+
+## 3. Improved Prompt — T-C-R-E-I
+
+**T — Task**
+
+Act as an experienced Python algorithm engineer. Optimize the provided Two Sum function to achieve O(N) average time complexity.
+
+The function must return the indices of two different elements whose sum equals the target.
+
+**C — Context**
+
+- Use Python.
+- The current implementation uses nested loops and has O(N²) time complexity.
+- The optimized solution must process the list in one pass.
+- Do not use nested loops or sort the input list.
+- Return `None` if no valid pair exists.
+
+**R — References**
+
+Use a Python dictionary as a Hash Map to store previously visited numbers and their indices.
+
+For each number:
+1. Calculate its complement: `target - current_number`.
+2. Check whether the complement exists in the dictionary.
+3. If it exists, return the stored index and current index.
+4. Otherwise, store the current number and its index.
+
+**E — Evaluate**
+
+The solution must correctly handle:
+- An empty list.
+- A list with no valid solution.
+- Negative numbers.
+- Duplicate values, such as `[3, 3]` with target `6`.
+- Returning two different indices.
+- The original example: `[2, 7, 11, 15]`, target `9`.
+
+**I — Iterate**
+
+Review the solution for unnecessary operations. Ensure the dictionary lookup and insertion happen in one traversal and that the current number is not stored before checking its complement, so an element cannot be matched with itself.
+
+**Required output:**
+1. Complete optimized Python code.
+2. A before-and-after complexity comparison table.
+3. At least five assert-based tests covering the edge cases.
+4. A short explanation of why the algorithm achieves O(N) average time complexity.
+
+## 4. Improved Response — Optimized Code
+
+```python
+def two_sum(nums, target):
+    seen = {}
+
+    for i, num in enumerate(nums):
+        complement = target - num
+
+        if complement in seen:
+            return [seen[complement], i]
+
+        seen[num] = i
+
+    return None
+
+
+# Test cases
+assert two_sum([2, 7, 11, 15], 9) == [0, 1]
+assert two_sum([], 9) is None
+assert two_sum([1, 2, 3], 10) is None
+assert two_sum([-3, 4, 3, 90], 0) == [0, 2]
+assert two_sum([3, 3], 6) == [0, 1]
+assert two_sum([1, 5, 8, 2], 7) == [1, 3]
+
+print("All tests passed!")
+```
+
+### Expected Output
+
+```text
+All tests passed!
+```
+
+## 5. How the Optimized Algorithm Works
+
+Consider:
+
+```python
+nums = [2, 7, 11, 15]
+target = 9
+```
+
+| Index | Number | Complement | Dictionary before checking | Result |
+|---:|---:|---:|---|---|
+| 0 | 2 | 7 | `{}` | Store 2: index 0 |
+| 1 | 7 | 2 | `{2: 0}` | Found 2, return `[0, 1]` |
+
+Instead of comparing every number with every other number, the dictionary remembers previously visited numbers and their indices.
+
+## 6. Complexity Comparison
+
+| Measurement | Original Solution | Optimized Solution |
+|---|---|---|
+| Time complexity | O(N²) | O(N) average |
+| Extra space | O(1) | O(N) |
+| Data structure | None | Dictionary (Hash Map) |
+| Traversal | Nested loops | Single pass |
+
+The original algorithm may compare many pairs, resulting in quadratic time complexity.
+
+The optimized algorithm visits each element once. Dictionary lookup and insertion take O(1) average time, resulting in O(N) average time overall.
+
+The dictionary requires additional memory proportional to the number of elements, so space complexity is O(N).
+
+## 7. Evaluate → Iterate
+
+The improved prompt explicitly requests a Hash Map, a single traversal, edge-case handling, and complexity analysis.
+
+The important iteration is checking the complement before inserting the current number. This prevents an element from being paired with itself.
+
+The tests verify the original example, empty input, missing solutions, negative numbers, duplicate values, and a normal pair.
+
+**Conclusion:** The improved prompt turns a vague optimization request into a measurable algorithm engineering task. The optimized solution achieves O(N) average time complexity instead of O(N²).
+
+
+
+# Part 2 — Prompt Battle: One Million URLs
+
+## Objective
+
+Create an efficient Python program to extract unique domains from a file containing up to one million URLs and count their occurrences.
+
+## Engineered Prompt
+
+Act as a senior Python performance engineer. Write an efficient Python program that processes a file containing one million URLs.
+
+Requirements:
+
+1. Read the file line by line without loading it entirely into memory.
+2. Use `urllib.parse` to extract hostnames.
+3. Use `collections.Counter` to count domains.
+4. Normalize domains by converting them to lowercase and removing the `www.` prefix.
+5. Handle malformed URLs and empty lines safely.
+6. Process the file in one pass.
+7. Sort results by descending frequency and alphabetically for ties.
+
+Return executable Python code, example output, complexity analysis, and tests.
+
+## Implementation
+
+The solution uses:
+
+- `urlparse()` to extract hostnames.
+- `Counter` to maintain domain frequencies.
+- A streaming file-reading loop.
+- A sorting operation to rank the domains.
+
+## Actual Execution Results
+
+The program executed successfully against `battle_urls_sample.txt`.
+
+Selected results:
+
+
+PS C:\Users\hp\Desktop\sharafAI_AI Cource\week01_lab_starter\week01_lab_starter\battle> & 'C:\Python313\python.exe' '"c:/Users/hp/Desktop/sharafAI_AI Cource/week01_lab_starter/week01_lab_starter/battle/battle_url_solution.py"'
+kaggle.com: 4
+sharafai.example: 4
+wikipedia.org: 4
+huggingface.co: 3
+m.stackoverflow.com: 3
+arxiv.org: 2
+docs.python.org: 2
+m.arxiv.org: 2
+m.github.com: 2
+m.kaggle.com: 2
+m.medium.com: 2
+m.youtube.com: 2
+stackoverflow.com: 2
+youtube.com: 2
+m.huggingface.co: 1
+m.sharafai.example: 1
+m.wikipedia.org: 1
+medium.com: 1
+
+
+Total distinct domain entries in the displayed output: 18.
+
+## Complexity Analysis
+
+- File processing: O(N) average.
+- Counting memory: O(D), where D is the number of unique domains.
+- Sorting: O(D log D).
+
+The program processes the file in one pass without loading all URLs into memory.
+
+## Evaluation
+
+The program successfully generated frequency counts and sorted them in descending order.
+
+One important observation: the implementation removes the `www.` prefix but preserves other subdomains such as `m.wikipedia.org`. This is intentional because not all subdomains should be treated as equivalent to their parent domains.
+
+## Conclusion
+
+The engineered prompt produces a solution with clear performance constraints, explicit normalization rules, and a verifiable output format.
