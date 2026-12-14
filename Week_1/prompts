@@ -1,0 +1,687 @@
+# SharafAI — Week 01: Prompt Engineering Portfolio
+
+**Student:** Majd Almansour  
+**Course:** SharafAI — AI Track  
+**Week:** 01  
+**Framework:** T-C-R-E-I (Task, Context, References, Evaluate, Iterate)
+
+---
+
+# Prompt 1 — Optimizing the Two Sum Algorithm
+
+**Category:** Lab Exercise 4 — Algorithm Efficiency
+
+## 1. Weak Prompt
+
+> Make this code faster.
+
+### Weak Response Summary
+
+This prompt does not explain the desired time complexity or the algorithmic approach. A response could make minor code improvements without changing the underlying nested-loop algorithm.
+
+## 2. Improved Prompt — T-C-R-E-I
+
+**T — Task**
+
+Act as an experienced Python algorithm engineer. Optimize the provided Two Sum function to achieve O(N) average time complexity.
+
+**C — Context**
+
+The current implementation uses nested loops and has O(N²) time complexity. The function must return the indices of two different numbers whose sum equals the target.
+
+**R — References**
+
+Use a Python dictionary (Hash Map) to store previously visited numbers and their indices.
+
+For every number:
+1. Calculate its complement: `target - current_number`.
+2. Check whether the complement exists in the dictionary.
+3. If it exists, return the stored index and current index.
+4. Otherwise, store the current number and its index.
+
+**E — Evaluate**
+
+The solution must handle:
+- Empty lists.
+- No valid solution.
+- Negative numbers.
+- Duplicate values.
+- Returning two different indices.
+
+Include assert-based tests.
+
+**I — Iterate**
+
+Review the solution to ensure it processes the list in one pass, checks the complement before inserting the current number, and avoids nested loops.
+
+**Required output:** Complete code, complexity comparison table, tests, and explanation.
+
+## 3. Improved Response Summary
+
+The improved solution uses a dictionary to remember previously visited numbers.
+
+```python
+def two_sum(nums, target):
+    seen = {}
+
+    for i, num in enumerate(nums):
+        complement = target - num
+
+        if complement in seen:
+            return [seen[complement], i]
+
+        seen[num] = i
+
+    return None
+```
+
+### Tests
+
+```python
+assert two_sum([2, 7, 11, 15], 9) == [0, 1]
+assert two_sum([], 9) is None
+assert two_sum([1, 2, 3], 10) is None
+assert two_sum([-3, 4, 3, 90], 0) == [0, 2]
+assert two_sum([3, 3], 6) == [0, 1]
+```
+
+**Observed result:** The implementation passed the tests.
+
+### Complexity Comparison
+
+| Measurement | Original | Improved |
+|---|---|---|
+| Time complexity | O(N²) | O(N) average |
+| Extra space | O(1) | O(N) |
+| Data structure | None | Dictionary |
+| Traversal | Nested loops | Single pass |
+
+## 4. Evaluate → Iterate
+
+The first important improvement was explicitly requiring a Hash Map and a single traversal.
+
+The second was checking the complement before inserting the current number. This prevents an element from matching itself.
+
+## 5. Why Is It Better?
+
+The improved prompt defines measurable requirements instead of simply asking for faster code. It specifies the algorithm, edge cases, expected output, and complexity.
+
+---
+
+# Prompt 2 — SQL Query Optimization
+
+**Category:** Database Engineering  
+**Model comparison:** ChatGPT vs Claude
+
+## 1. Weak Prompt
+
+> Make this SQL query faster.
+
+### Weak Response Summary
+
+A generic optimization request might suggest adding indexes or rewriting parts of the query without explaining the actual bottleneck, database engine, or query execution strategy.
+
+## 2. Improved Prompt — T-C-R-E-I
+
+**T — Task**
+
+Act as a senior database performance engineer. Optimize the following SQL query for MySQL.
+
+Original query:
+
+```sql
+SELECT *
+FROM orders
+WHERE YEAR(created_at) = 2025
+  AND customer_id IN (
+      SELECT id
+      FROM customers
+      WHERE city = 'Damascus'
+  )
+ORDER BY total DESC;
+```
+
+**C — Context**
+
+- The database is MySQL.
+- The `orders` table contains approximately 5 million rows.
+- The `customers` table contains customer information.
+- The query retrieves orders from Damascus customers during 2025.
+- Performance and index efficiency are important.
+
+**R — References**
+
+Tables:
+
+```sql
+customers(
+    id INT PRIMARY KEY,
+    name VARCHAR(100),
+    city VARCHAR(50)
+);
+
+orders(
+    id INT PRIMARY KEY,
+    customer_id INT,
+    total DECIMAL(10,2),
+    created_at DATETIME
+);
+```
+
+Avoid:
+- `SELECT *`.
+- Applying `YEAR()` to the indexed date column.
+- Unnecessary subqueries.
+
+Consider:
+- Date-range filtering.
+- `EXISTS` or `JOIN`.
+- Composite indexes.
+
+**E — Evaluate**
+
+Verify that:
+- The optimized query returns the same logical results.
+- The date filter includes all of 2025.
+- The recommended indexes match the filtering and joining conditions.
+- The explanation distinguishes index usage from sorting cost.
+
+**I — Iterate**
+
+Review the query and indexes. Explain any trade-offs and recommend validating the final plan with `EXPLAIN ANALYZE` on the actual database.
+
+**Required output:**
+1. Optimized SQL query.
+2. Index creation statements.
+3. Three explanations of the performance improvements.
+4. Assumptions and trade-offs.
+
+## 3. Improved Response Summary
+
+Both models recommended replacing the function-based date filter with a half-open date range and selecting only the required columns.
+
+### ChatGPT's optimized query
+
+```sql
+SELECT
+    o.id,
+    o.customer_id,
+    o.total,
+    o.created_at
+FROM orders AS o
+WHERE o.created_at >= '2025-01-01'
+  AND o.created_at < '2026-01-01'
+  AND EXISTS (
+      SELECT 1
+      FROM customers AS c
+      WHERE c.id = o.customer_id
+        AND c.city = 'Damascus'
+  )
+ORDER BY o.total DESC;
+```
+
+### Claude's optimized query
+
+```sql
+SELECT
+    o.id,
+    o.customer_id,
+    o.total,
+    o.created_at
+FROM orders AS o
+JOIN customers AS c
+    ON c.id = o.customer_id
+WHERE c.city = 'Damascus'
+  AND o.created_at >= '2025-01-01'
+  AND o.created_at < '2026-01-01'
+ORDER BY o.total DESC;
+```
+
+### Index recommendations
+
+Both responses suggested indexing the customer city and the order customer/date fields.
+
+Example:
+
+```sql
+CREATE INDEX idx_customers_city_id
+ON customers(city, id);
+
+CREATE INDEX idx_orders_customer_created
+ON orders(customer_id, created_at);
+```
+
+Claude also suggested considering an alternative date-first index depending on data distribution.
+
+### Main performance improvements
+
+1. **Date filtering:** Replacing `YEAR(created_at) = 2025` with a date range makes the condition more suitable for a B-tree index range scan.
+2. **Customer filtering:** `EXISTS` or `JOIN` allows MySQL to use the customer relationship when filtering orders.
+3. **Column selection:** Replacing `SELECT *` reduces unnecessary data retrieval.
+
+Both models noted that sorting by `total DESC` may still require a filesort.
+
+## 4. ChatGPT vs Claude Comparison
+
+Both models received the same improved prompt and were asked to optimize the same MySQL query.
+
+| Evaluation criterion | ChatGPT | Claude |
+|---|---|---|
+| Correct date-range filtering | Yes | Yes |
+| Avoids `SELECT *` | Yes | Yes |
+| Join strategy | EXISTS | JOIN |
+| Composite index recommendations | Yes | Yes |
+| Explains sorting cost | Yes | Yes |
+| Discusses index trade-offs | Briefly | In detail |
+| Recommends EXPLAIN ANALYZE | Yes | Yes |
+| SQL correctness | Valid under stated assumptions | Valid under stated assumptions |
+
+### Main Differences
+
+**1. Query structure**
+
+ChatGPT used `EXISTS` to check whether a matching Damascus customer exists.
+
+Claude used an explicit `JOIN`. Because `customers.id` is a primary key, each order can match at most one customer. Therefore, the JOIN does not duplicate orders and is logically equivalent for this query.
+
+**2. Index recommendations**
+
+Both models recommended a composite index involving `customer_id` and `created_at` on the orders table.
+
+Claude additionally discussed an alternative index order `(created_at, customer_id)` and explained how data selectivity affects index selection.
+
+**3. Performance explanation**
+
+Both models identified the problem with applying `YEAR()` to `created_at` and recommended a half-open date range.
+
+Claude provided a more detailed discussion of filesort, covering indexes, index write overhead, and execution-plan validation.
+
+### Evaluation
+
+Both models produced technically reasonable solutions with the required date-range filtering, explicit column selection, and index recommendations.
+
+The main difference was the depth of the explanation. Claude provided more detailed discussion of index trade-offs and execution-plan interpretation, while ChatGPT provided a more concise optimization.
+
+Neither response proves actual performance improvement without testing against the real database using `EXPLAIN ANALYZE`.
+
+## 5. Evaluate → Iterate
+
+The prompt was improved by specifying MySQL, table structures, dataset size, the original query, and known optimization problems.
+
+The iteration requirement asks the model to consider execution plans rather than presenting indexes as universally optimal.
+
+## 6. Why Is It Better?
+
+The improved prompt gives the model the database context and performance constraints needed to make informed recommendations. Comparing two models also demonstrates that the same prompt can produce different levels of explanation and different but valid query structures.
+
+---
+
+# Prompt 3 — Arabic University Learning App UI/UX Specification
+
+**Category:** Software Engineering and Product Design
+
+## 1. Weak Prompt
+
+> Design a sign-up screen for an educational app.
+
+### Weak Response Summary
+
+This prompt does not specify the target users, required form fields, language, layout direction, validation rules, or expected output format.
+
+It could produce a generic registration design without enough information for a developer to implement it.
+
+## 2. Improved Prompt — T-C-R-E-I
+
+**T — Task**
+
+Act as a senior mobile UX/UI designer specializing in Arabic educational applications. Create a detailed implementation-ready specification for a university student registration screen.
+
+**C — Context**
+
+The application is a mobile learning platform for university students. Its primary language is Arabic, with English technical terms where necessary. The interface must support right-to-left layout.
+
+**R — References**
+
+The registration form must contain:
+- Full name.
+- University email.
+- Password.
+- University major.
+
+Include field-specific validation rules, Arabic error messages, and suitable input types.
+
+**E — Evaluate**
+
+The specification must include:
+- Components and their purposes.
+- Validation rules.
+- Arabic validation messages.
+- Empty, loading, error, and success states.
+- RTL layout rules.
+- Accessibility requirements.
+- Keyboard and input considerations.
+
+**I — Iterate**
+
+Review the specification from both a student's and a Flutter developer's perspective. Identify missing states, unclear validation rules, or accessibility problems and improve them.
+
+**Required output:** A structured Markdown table that a mobile developer can implement without needing additional clarification.
+
+## 3. Improved Response Summary
+
+The expected improved response should provide a structured UI specification similar to:
+
+### Registration Form
+
+| Component | Requirements | Validation | Arabic error message |
+|---|---|---|---|
+| Full name | Text input | Required, minimum length | يرجى إدخال الاسم الكامل |
+| University email | Email input | Valid email format and required | يرجى إدخال بريد جامعي صحيح |
+| Password | Obscured input with visibility toggle | Minimum length and required | كلمة المرور غير صالحة |
+| Major | Selection field | Required | يرجى اختيار الاختصاص |
+
+### Interface States
+
+| State | Expected behavior |
+|---|---|
+| Empty | Display form fields and registration button |
+| Loading | Disable repeated submission and show progress |
+| Error | Display a clear Arabic error message |
+| Success | Confirm registration and navigate to the next step |
+
+### Accessibility and RTL
+
+- Use right-aligned Arabic text.
+- Keep field labels and validation messages clear.
+- Maintain sufficient color contrast.
+- Provide accessible labels for interactive controls.
+- Ensure keyboard navigation and appropriate input types.
+- Avoid relying on color alone to communicate errors.
+
+## 4. Evaluate → Iterate
+
+The prompt was improved by defining the target users, language, layout direction, required fields, validation behavior, and interface states.
+
+The iteration step requires reviewing the result from the developer's perspective, ensuring that the specification can be implemented rather than merely looking attractive.
+
+## 5. Why Is It Better?
+
+The improved prompt produces a structured development specification rather than a vague visual idea. It connects design requirements with implementation details, accessibility, and Arabic localization.
+
+---
+
+# Prompt 4 — Server Log Analysis
+
+**Category:** Backend Engineering and System Monitoring
+
+## 1. Weak Prompt
+
+> What are the problems in this log?
+
+### Weak Response Summary
+
+A generic question may result in a narrative summary that mixes INFO, WARN, and ERROR messages, overlooks repeated errors, or fails to provide machine-readable output.
+
+## 2. Improved Prompt — T-C-R-E-I
+
+**T — Task**
+
+Act as a senior backend observability engineer. Analyze the provided server log and extract, group, count, and rank all ERROR events.
+
+**C — Context**
+
+The system contains several services:
+- auth-service
+- payment-api
+- db-pool
+- catalog-api
+
+The log includes INFO, WARN, and ERROR events. Only ERROR events should be included in the final report.
+
+**R — References**
+
+Use the supplied `ex5_server.log` as the only source of evidence.
+
+Group errors by:
+- Service.
+- Error type or repeated error message.
+
+For every group, include:
+- Service name.
+- Error type.
+- Number of occurrences.
+- Severity.
+- A short possible root-cause hypothesis.
+
+**E — Evaluate**
+
+Verify that:
+- No INFO or WARN lines are included.
+- Every ERROR line is counted exactly once.
+- Counts match the source log.
+- Hypotheses are clearly identified as possibilities, not confirmed causes.
+- The output is valid JSON.
+
+**I — Iterate**
+
+Check the JSON syntax, recount the ERROR events, and correct any missing or duplicated records.
+
+**Required output:** Valid JSON only, without Markdown fences or explanatory text outside the JSON.
+
+## 3. Improved Response Summary
+
+The supplied log contains eight ERROR events grouped into four error types.
+
+### Example JSON response
+
+```json
+{
+  "error_groups": [
+    {
+      "rank": 1,
+      "service": "payment-api",
+      "error_type": "Bank gateway timeout",
+      "count": 3,
+      "severity": "ERROR",
+      "root_cause_hypothesis": "The external bank gateway may be experiencing latency or intermittent availability problems."
+    },
+    {
+      "rank": 2,
+      "service": "db-pool",
+      "error_type": "Too many connections",
+      "count": 3,
+      "severity": "ERROR",
+      "root_cause_hypothesis": "The database connection pool may be saturated because of high concurrency, connections not being released, or insufficient capacity."
+    },
+    {
+      "rank": 3,
+      "service": "auth-service",
+      "error_type": "JWT signature invalid",
+      "count": 1,
+      "severity": "ERROR",
+      "root_cause_hypothesis": "The token may have been signed with an unexpected key, modified, or validated against an incorrect signing configuration."
+    },
+    {
+      "rank": 4,
+      "service": "catalog-api",
+      "error_type": "NullPointerException in ProductMapper",
+      "count": 1,
+      "severity": "ERROR",
+      "root_cause_hypothesis": "The product mapper may be receiving a null value that its current implementation does not handle."
+    }
+  ],
+  "total_error_events": 8
+}
+```
+
+### Verification
+
+| Service | Error type | Count |
+|---|---|---:|
+| payment-api | Bank gateway timeout | 3 |
+| db-pool | Too many connections | 3 |
+| auth-service | JWT signature invalid | 1 |
+| catalog-api | NullPointerException | 1 |
+| **Total** | | **8** |
+
+## 4. Evaluate → Iterate
+
+The improved prompt explicitly restricts the analysis to ERROR events and requires grouping, counting, ranking, and valid JSON.
+
+The iteration step adds a manual count verification requirement and prevents speculative root causes from being presented as confirmed facts.
+
+## 5. Why Is It Better?
+
+The improved prompt converts unstructured log messages into structured information that can be processed programmatically. It also reduces the risk of inaccurate counts and irrelevant log entries.
+
+---
+
+# Prompt 5 — BeeOrder Data Integration and Quality Validation
+
+**Category:** Data Engineering — Personal Project
+
+## 1. Weak Prompt
+
+> Integrate the BeeOrder data and check if it is correct.
+
+### Weak Response Summary
+
+A vague request may produce generic data-cleaning steps without understanding the relationships between customers, orders, and delivery records. It may also remove questionable records without preserving important information.
+
+## 2. Improved Prompt — T-C-R-E-I
+
+**T — Task**
+
+Act as a senior Data Engineer. Design a reliable data integration and quality-validation process for a food and grocery delivery platform called BeeOrder.
+
+**C — Context**
+
+The platform receives data from multiple sources, including:
+- Customer information.
+- Restaurant and menu information.
+- Orders.
+- Delivery and driver records.
+
+The goal is to create an integrated dataset suitable for analytics while preserving important source information.
+
+**R — References**
+
+Use Python and Pandas for data processing.
+
+Apply these principles:
+- Preserve raw source files.
+- Standardize column names and data formats.
+- Identify relationships between datasets using their keys.
+- Validate missing values, duplicates, and inconsistent statuses.
+- Distinguish expected missing values from suspicious missing values.
+- Preserve questionable records and report quality issues instead of silently deleting them.
+
+**E — Evaluate**
+
+Verify that:
+- Records are integrated using appropriate keys.
+- Important source information is preserved.
+- Missing and inconsistent values are identified.
+- Validation results are reproducible.
+- The final dataset and quality-issues report are saved separately.
+
+**I — Iterate**
+
+Review validation findings and classify each issue as:
+- Expected missing data.
+- Invalid data.
+- Inconsistent data.
+- Potential source-system error.
+
+Improve the rules without automatically deleting records that may be important for business or customer experience.
+
+**Required output:**
+1. Proposed integration architecture.
+2. Python implementation using Pandas.
+3. Data-quality validation rules.
+4. Integrated dataset.
+5. Separate data-quality issues report.
+6. Explanation of important design decisions.
+
+## 3. Improved Response Summary
+
+The improved response should propose a pipeline such as:
+
+```text
+Raw Data Sources
+      |
+      v
+Data Ingestion
+      |
+      v
+Raw Data Storage
+      |
+      v
+Cleaning and Standardization
+      |
+      v
+Data Integration
+      |
+      v
+Quality Validation
+      |
+      +--------------------+
+      |                    |
+      v                    v
+Validated Dataset    Quality Issues Report
+```
+
+The solution should preserve the original source files and separate validated records from records requiring investigation.
+
+### Examples of validation decisions
+
+**Case 1: Missing Delivery_ID with Pending order**
+
+An order marked as `Pending` with no delivery ID should not automatically be classified as invalid. The missing delivery ID may be expected because delivery has not started.
+
+**Case 2: Inconsistent delivery status**
+
+An order marked as `Delivered` while its delivery status is `In Progress` should be flagged as an inconsistency requiring investigation.
+
+These examples demonstrate why business context is important when validating data.
+
+## 4. Evaluate → Iterate
+
+The improved prompt adds explicit business context and validation rules. It also clarifies that missing information does not always mean bad data.
+
+The iteration step introduces issue classification and preservation of suspicious records for further investigation.
+
+## 5. Why Is It Better?
+
+The improved prompt connects technical data processing with business meaning. It encourages reliable data integration, traceability, and data-quality reporting rather than simply deleting records that do not match expectations.
+
+---
+
+# Final Reflection — Week 01
+
+This week's exercises demonstrated that prompt engineering is not simply about writing longer instructions. It is about defining the task, providing the necessary context, specifying references, evaluating the response, and iterating when the result is incomplete.
+
+The main lessons learned:
+
+1. Clear constraints help models produce more targeted solutions.
+2. Specifying output formats makes results easier to evaluate and use.
+3. Edge cases are essential when generating code.
+4. Technical recommendations should be supported by measurable validation.
+5. Iteration improves reliability by identifying missing requirements and correcting weaknesses.
+6. Comparing different AI models helps reveal differences in reasoning depth, output structure, and technical explanations.
+
+**Overall conclusion:** T-C-R-E-I provides a repeatable method for turning vague requests into structured, testable engineering tasks.
+
+---
+
+# Submission Checklist
+
+- [ ] Review all five improved prompts.
+- [ ] Keep the actual ChatGPT and Claude SQL responses as comparison evidence.
+- [ ] If required, run the weak prompts separately and record their actual responses.
+- [ ] Run the SQL queries against a real MySQL database if claiming measured performance improvements.
+- [ ] Verify the log-analysis counts against the supplied log.
+- [ ] Review Markdown formatting.
+- [ ] Save as `week-01/prompts.md`.
+- [ ] Upload to the `sharafai-ai-track` GitHub repository.
+- [ ] Submit the direct link to `prompts.md`.
